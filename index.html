@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KAZUTube</title>
+  <link rel="icon" href="KAZUTube.png">
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="bar">
+    <h1 id="logo">
+      <img src="KAZUTube.png" alt="KAZUTube">
+      KAZUTube
+    </h1>
+    <div id="bar-btn">
+      <button class="btn-1" id="btn-home">
+        <img src="home.png" alt="">
+        ホーム
+      </button>
+      <button class="btn-1" id="btn-shorts">
+        <img src="shorts.png" alt="">
+        ショート
+      </button>
+      <button class="btn-1" id="btn-lib">
+        <img src="lib.png" alt="">
+        ライブラリ
+      </button>
+      <button class="btn-1" id="btn-sub">
+        <img src="sub.png" alt="">
+        登録チャンネル
+      </button>
+      <button class="btn-1 hidden" id="btn-mych">マイチャンネル</button>
+      <button class="btn-1 hidden" id="btn-studio">動画投稿・管理</button>
+    </div>
+    <div id="account-area">
+      <button class="btn-1" id="btn-login">ログイン</button>
+      <div id="account-box" class="account-box hidden">
+        <div id="account-avatar"></div>
+        <div class="account-meta">
+          <div id="account-name"></div>
+          <div id="account-role"></div>
+        </div>
+        <button id="btn-logout" class="btn-logout">ログアウト</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="main-content">
+    <div class="home">
+      <h1>ホーム</h1>
+      <div class="video-grid" id="home-grid"></div>
+    </div>
+    <div class="shorts hidden">
+      <h1>ショート</h1>
+      <div class="video-grid shorts-grid" id="shorts-grid"></div>
+    </div>
+    <div class="lib hidden">
+      <h1>ライブラリ</h1>
+      <h2 class="sub-section-title">高評価した動画</h2>
+      <p id="lib-empty" class="page-empty hidden">高評価した動画はまだありません。</p>
+      <div class="video-grid" id="lib-liked-grid"></div>
+    </div>
+    <div class="sub hidden">
+      <h1>登録チャンネル</h1>
+      <p id="sub-empty" class="page-empty hidden">登録しているチャンネルはまだありません。</p>
+      <div id="sub-channels-list" class="sub-channels-list"></div>
+      <h2 id="sub-videos-heading" class="sub-section-title hidden">登録チャンネルの動画</h2>
+      <p id="sub-videos-empty" class="page-empty hidden">登録中のチャンネルにはまだ動画がありません。</p>
+      <div class="video-grid" id="sub-videos-grid"></div>
+    </div>
+
+    <!-- チャンネルのホームページ -->
+    <div class="ch-page hidden">
+      <p id="ch-notice" class="ch-notice hidden"></p>
+      <div id="ch-content">
+        <div id="ch-banner" class="ch-banner empty"></div>
+        <div class="ch-head">
+          <div id="ch-avatar" class="ch-head-avatar"></div>
+          <div class="ch-head-info">
+            <h2 id="ch-name" class="ch-name"></h2>
+            <div id="ch-meta" class="ch-meta"></div>
+            <p id="ch-desc" class="ch-desc"></p>
+            <div class="ch-head-actions">
+              <button type="button" id="ch-sub-btn" class="sub-btn">チャンネル登録</button>
+              <button type="button" id="ch-edit-btn" class="studio-btn hidden">ホームを編集</button>
+              <button type="button" id="ch-copy-btn" class="studio-btn">URLをコピー</button>
+            </div>
+          </div>
+        </div>
+        <div class="ch-tabs">
+          <button type="button" class="ch-tab active" data-tab="videos">動画</button>
+          <button type="button" class="ch-tab" data-tab="shorts">ショート</button>
+          <button type="button" class="ch-tab" data-tab="playlists">再生リスト</button>
+        </div>
+        <div id="ch-panel-videos">
+          <p id="ch-videos-empty" class="page-empty hidden">動画はまだありません。</p>
+          <div class="video-grid" id="ch-videos-grid"></div>
+        </div>
+        <div id="ch-panel-shorts" class="hidden">
+          <p id="ch-shorts-empty" class="page-empty hidden">ショート動画はまだありません。</p>
+          <div class="video-grid short-cards" id="ch-shorts-grid"></div>
+        </div>
+        <div id="ch-panel-playlists" class="hidden">
+          <div id="ch-pl-toolbar" class="ch-pl-toolbar hidden">
+            <button type="button" id="ch-pl-create" class="studio-btn">＋ 再生リストを作成</button>
+          </div>
+          <p id="ch-pl-empty" class="page-empty hidden">再生リストはまだありません。</p>
+          <div class="pl-grid" id="ch-pl-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 再生リストのページ -->
+    <div class="pl-page hidden">
+      <p id="plp-notice" class="ch-notice hidden"></p>
+      <div id="plp-body">
+        <h1 id="plp-title"></h1>
+        <div id="plp-meta" class="ch-meta"></div>
+        <p id="plp-desc" class="ch-desc"></p>
+        <div class="ch-head-actions">
+          <button type="button" id="plp-play-btn" class="sub-btn">▶ すべて再生</button>
+          <button type="button" id="plp-copy-btn" class="studio-btn">URLをコピー</button>
+          <button type="button" id="plp-edit-btn" class="studio-btn hidden">編集</button>
+          <button type="button" id="plp-del-btn" class="studio-btn danger hidden">削除</button>
+        </div>
+        <div id="plp-add-bar" class="studio-filter-bar plp-add-bar hidden">
+          <select id="plp-add-select" class="login-input"></select>
+          <button type="button" id="plp-add-btn" class="studio-btn">この動画を追加</button>
+        </div>
+        <p id="plp-empty" class="page-empty hidden">この再生リストには動画がありません。</p>
+        <div class="video-grid plp-grid" id="plp-grid"></div>
+      </div>
+    </div>
+
+    <div class="studio hidden">
+      <h1 id="studio-heading">動画投稿・管理</h1>
+      <div class="studio-tabs">
+        <button type="button" id="studio-tab-post" class="studio-tab active">動画投稿</button>
+        <button type="button" id="studio-tab-videos" class="studio-tab">自分の動画</button>
+        <button type="button" id="studio-tab-channels" class="studio-tab hidden">チャンネル管理</button>
+      </div>
+      <p id="studio-message" class="studio-message hidden"></p>
+      <div id="studio-panel-post" class="studio-panel">
+        <form id="form-video-post" class="studio-form">
+          <div id="post-channel-wrap" class="hidden">
+            <label class="login-label" for="post-channel-select">投稿先チャンネル</label>
+            <select id="post-channel-select" class="login-input"></select>
+          </div>
+          <div>
+            <label class="login-label" for="post-title">タイトル</label>
+            <input id="post-title" class="login-input" type="text" required placeholder="動画タイトルを入力" />
+          </div>
+          <div>
+            <label class="login-label" for="post-video-file">動画ファイル</label>
+            <input id="post-video-file" type="file" accept="video/*" hidden />
+            <div id="video-dropzone" class="upload-zone" tabindex="0" role="button">
+              <div class="upload-zone-title">クリックして動画を選択</div>
+              <div class="upload-zone-sub">またはここにドラッグ＆ドロップ（MP4 / WebM / MOV など）</div>
+            </div>
+            <div id="video-preview-wrap" class="upload-preview hidden">
+              <video id="post-video-preview" class="upload-preview-video" controls muted playsinline></video>
+              <div class="upload-file-bar">
+                <span id="video-file-info" class="upload-file-info"></span>
+                <button type="button" id="btn-clear-video" class="studio-btn">解除</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="login-label" for="post-thumb-file">サムネイル画像（任意）</label>
+            <input id="post-thumb-file" type="file" accept="image/*" hidden />
+            <div id="thumb-dropzone" class="upload-zone compact" tabindex="0" role="button">
+              <div class="upload-zone-title">クリックしてサムネイル画像を選択</div>
+              <div class="upload-zone-sub">またはドラッグ＆ドロップ（未選択でも投稿できます）</div>
+            </div>
+            <div id="thumb-preview-wrap" class="upload-preview hidden">
+              <img id="post-thumb-preview" class="upload-preview-img" alt="サムネイルプレビュー" />
+              <div class="upload-file-bar">
+                <span id="thumb-file-info" class="upload-file-info"></span>
+                <button type="button" id="btn-clear-thumb" class="studio-btn">解除</button>
+              </div>
+            </div>
+          </div>
+          <label class="studio-check">
+            <input id="post-is-short" type="checkbox" />
+            ショート動画として投稿する
+          </label>
+          <div id="upload-progress-wrap" class="upload-progress hidden">
+            <div id="upload-progress-text" class="upload-progress-text">準備中...</div>
+            <div class="progress-track">
+              <div id="upload-progress-bar" class="progress-fill"></div>
+            </div>
+          </div>
+          <button type="submit" id="btn-submit-post" class="login-submit">アップロードして投稿</button>
+        </form>
+      </div>
+      <div id="studio-panel-videos" class="studio-panel hidden">
+        <div class="studio-filter-bar">
+          <input id="filter-video-keyword" class="login-input" type="search" placeholder="タイトル・チャンネル名で検索" />
+          <select id="filter-video-channel" class="login-input hidden"></select>
+        </div>
+        <div id="studio-videos-list" class="studio-list"></div>
+      </div>
+      <div id="studio-panel-channels" class="studio-panel hidden">
+        <form id="form-channel-add" class="studio-form">
+          <h2 class="studio-subheading">チャンネルを追加</h2>
+          <div>
+            <label class="login-label" for="add-ch-name">チャンネル名</label>
+            <input id="add-ch-name" class="login-input" type="text" required placeholder="新しいチャンネル名" />
+          </div>
+          <div>
+            <label class="login-label" for="add-ch-password">パスワード（空欄ならなし）</label>
+            <input id="add-ch-password" class="login-input" type="password" placeholder="任意のパスワード" />
+          </div>
+          <div>
+            <label class="login-label" for="add-ch-icon">アイコン画像URL（任意）</label>
+            <input id="add-ch-icon" class="login-input" type="text" placeholder="https://example.com/icon.png" />
+          </div>
+          <button type="submit" id="btn-submit-add-ch" class="login-submit">チャンネルを追加</button>
+        </form>
+        <h2 class="studio-subheading">登録チャンネル一覧</h2>
+        <div id="studio-channels-list" class="studio-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="player-modal" class="player-modal">
+    <div class="player-content">
+      <button id="player-close" class="player-close" aria-label="閉じる">×</button>
+      <video id="player-video" class="player-video" controls playsinline></video>
+      <div class="player-info">
+        <h2 id="player-title" class="player-title"></h2>
+        <div id="player-playlist-bar" class="player-playlist-bar hidden">
+          <span id="player-pl-text"></span>
+          <button type="button" id="player-pl-prev" class="studio-btn">◀ 前へ</button>
+          <button type="button" id="player-pl-next" class="studio-btn">次へ ▶</button>
+        </div>
+        <div class="player-actions-bar">
+          <div class="player-channel-wrap">
+            <div class="player-channel"></div>
+            <button type="button" id="player-sub-btn" class="sub-btn">チャンネル登録</button>
+          </div>
+          <div class="player-right-actions">
+            <button type="button" id="player-copy-btn" class="like-btn">🔗 URLをコピー</button>
+            <button type="button" id="player-like-btn" class="like-btn" aria-pressed="false">
+              <span aria-hidden="true">👍</span>
+              <span>高評価</span>
+              <span id="player-like-count" class="like-count">0</span>
+            </button>
+          </div>
+        </div>
+        <div id="player-pl-add" class="player-pl-add hidden">
+          <select id="player-pl-select" class="login-input"></select>
+          <button type="button" id="player-pl-add-btn" class="studio-btn">再生リストに追加</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="login-modal" class="player-modal">
+    <div class="login-content">
+      <button id="login-close" class="player-close" aria-label="閉じる">×</button>
+      <h2 class="login-heading">ログイン</h2>
+      <div class="login-tabs">
+        <button type="button" id="tab-channel" class="login-tab active">チャンネル</button>
+        <button type="button" id="tab-admin" class="login-tab">管理者</button>
+      </div>
+      <form id="form-channel-login" class="login-form">
+        <label class="login-label" for="login-channel-select">チャンネル</label>
+        <select id="login-channel-select" class="login-input"></select>
+        <div id="login-channel-pass-wrap">
+          <label class="login-label" for="login-channel-pass">パスワード</label>
+          <input id="login-channel-pass" class="login-input" type="password" placeholder="パスワードを入力" />
+        </div>
+        <p id="login-channel-note" class="login-note hidden">このチャンネルはパスワードなしでログインできます。</p>
+        <button type="submit" id="btn-submit-channel" class="login-submit">ログイン</button>
+      </form>
+      <form id="form-admin-login" class="login-form hidden">
+        <label class="login-label" for="login-admin-pass">管理者パスワード</label>
+        <input id="login-admin-pass" class="login-input" type="password" placeholder="管理者パスワードを入力" />
+        <button type="submit" id="btn-submit-admin" class="login-submit">管理者としてログイン</button>
+      </form>
+      <p id="login-error" class="login-error hidden"></p>
+    </div>
+  </div>
+
+  <div id="ban-modal" class="player-modal">
+    <div class="login-content">
+      <button id="ban-close" class="player-close" aria-label="閉じる">×</button>
+      <h2 class="login-heading">チャンネルBAN</h2>
+      <p id="ban-target-name" class="ban-target-name"></p>
+      <form id="form-ban" class="login-form">
+        <div>
+          <label class="login-label" for="ban-duration">BAN期間</label>
+          <select id="ban-duration" class="login-input">
+            <option value="1h">1時間</option>
+            <option value="24h" selected>24時間（1日）</option>
+            <option value="3d">3日間</option>
+            <option value="7d">7日間</option>
+            <option value="30d">30日間</option>
+            <option value="permanent">無期限</option>
+            <option value="custom">日時を指定</option>
+          </select>
+        </div>
+        <div id="ban-custom-wrap" class="hidden">
+          <label class="login-label" for="ban-custom-until">解除日時</label>
+          <input id="ban-custom-until" class="login-input" type="datetime-local" />
+        </div>
+        <div>
+          <label class="login-label" for="ban-reason">理由（任意）</label>
+          <input id="ban-reason" class="login-input" type="text" placeholder="BANの理由を入力" />
+        </div>
+        <button type="submit" id="btn-submit-ban" class="login-submit btn-danger">BANを実行</button>
+      </form>
+      <p id="ban-error" class="login-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- チャンネルのホーム編集 -->
+  <div id="ch-edit-modal" class="player-modal">
+    <div class="login-content edit-content">
+      <button id="ch-edit-close" class="player-close" aria-label="閉じる">×</button>
+      <h2 class="login-heading">チャンネルのホームを編集</h2>
+      <form id="form-ch-edit" class="login-form">
+        <div>
+          <label class="login-label" for="ch-edit-name">チャンネル名</label>
+          <input id="ch-edit-name" class="login-input" type="text" required maxlength="60" />
+        </div>
+        <div>
+          <label class="login-label" for="ch-edit-desc">チャンネルの説明</label>
+          <textarea id="ch-edit-desc" class="login-input" rows="4" maxlength="1000" placeholder="チャンネルの紹介文を入力"></textarea>
+        </div>
+        <div>
+          <label class="login-label">ホームの画像（バナー）</label>
+          <div class="edit-img-box">
+            <img id="ch-edit-banner-img" class="edit-banner-preview hidden" alt="バナー" />
+            <div id="ch-edit-banner-empty" class="edit-empty">未設定</div>
+          </div>
+          <div class="edit-img-actions">
+            <input id="ch-edit-banner-input" type="file" accept="image/*" />
+            <button type="button" id="ch-edit-banner-clear" class="studio-btn hidden">画像を外す</button>
+          </div>
+        </div>
+        <div>
+          <label class="login-label">アイコン画像</label>
+          <div class="edit-img-box">
+            <img id="ch-edit-icon-img" class="edit-icon-preview hidden" alt="アイコン" />
+            <div id="ch-edit-icon-empty" class="edit-empty">未設定</div>
+          </div>
+          <div class="edit-img-actions">
+            <input id="ch-edit-icon-input" type="file" accept="image/*" />
+            <button type="button" id="ch-edit-icon-clear" class="studio-btn hidden">画像を外す</button>
+          </div>
+        </div>
+        <div>
+          <label class="login-label" for="ch-edit-pass">新しいパスワード（変更する場合のみ）</label>
+          <input id="ch-edit-pass" class="login-input" type="password" placeholder="空欄なら変更しません" />
+        </div>
+        <p id="ch-edit-progress" class="login-note hidden"></p>
+        <button type="submit" id="btn-submit-ch-edit" class="login-submit">保存</button>
+      </form>
+      <p id="ch-edit-error" class="login-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- 再生リスト作成・編集 -->
+  <div id="pl-modal" class="player-modal">
+    <div class="login-content">
+      <button id="pl-modal-close" class="player-close" aria-label="閉じる">×</button>
+      <h2 id="pl-modal-heading" class="login-heading">再生リストを作成</h2>
+      <form id="form-pl" class="login-form">
+        <div>
+          <label class="login-label" for="pl-title-input">タイトル</label>
+          <input id="pl-title-input" class="login-input" type="text" required maxlength="100" placeholder="再生リスト名" />
+        </div>
+        <div>
+          <label class="login-label" for="pl-desc-input">説明（任意）</label>
+          <textarea id="pl-desc-input" class="login-input" rows="3" maxlength="500" placeholder="再生リストの説明"></textarea>
+        </div>
+        <button type="submit" id="btn-submit-pl" class="login-submit">保存</button>
+      </form>
+      <p id="pl-error" class="login-error hidden"></p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
