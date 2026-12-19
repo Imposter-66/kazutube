@@ -24,6 +24,17 @@ const subVideosEmpty = document.getElementById("sub-videos-empty");
 const subVideosGrid = document.getElementById("sub-videos-grid");
 const toastEl = document.getElementById("toast");
 
+/* 検索 */
+const searchForm = document.getElementById("search-form");
+const searchInput = document.getElementById("search-input");
+const searchPage = document.querySelector(".search-page");
+const searchTitle = document.getElementById("search-title");
+const searchChannelsHeading = document.getElementById("search-channels-heading");
+const searchChannelsList = document.getElementById("search-channels");
+const searchEmpty = document.getElementById("search-empty");
+const searchGrid = document.getElementById("search-grid");
+const postTags = document.getElementById("post-tags");
+
 /* チャンネルページ */
 const chNotice = document.getElementById("ch-notice");
 const chContent = document.getElementById("ch-content");
@@ -225,6 +236,7 @@ let lastBaseHash = null;
 let currentChannelId = null;
 let currentChTab = "videos";
 let currentPlaylistId = null;
+let currentSearchQuery = "";
 let dataReadyPromise = null;
 let schemaWarned = false;
 
@@ -371,6 +383,96 @@ function getPlaylistVideos(pl) {
   return (playlistItems.get(String(pl.id)) || []).map((id) => findVideo(id)).filter(Boolean);
 }
 
+/* ===================== 検索・タグ ===================== */
+function getVideoTags(video) {
+  return String(video?.tags || "").split(/\s+/).filter((t) => t.startsWith("#") && t.length > 1);
+}
+
+function normalizeSearch(text) {
+  return String(text || "").normalize("NFKC").toLowerCase().trim();
+}
+
+function parseSearchTerms(query) {
+  return normalizeSearch(query).split(/\s+/).filter((t) => t && t !== "#");
+}
+
+function videoMatchesTerms(video, terms) {
+  const tags = getVideoTags(video).map((t) => t.slice(1));
+  const hay = normalizeSearch(`${video.title || ""} ${video.channel_name || ""}`);
+  return terms.every((term) => {
+    if (term.startsWith("#")) {
+      const key = term.slice(1);
+      return tags.some((t) => t.includes(key));
+    }
+    return hay.includes(term) || tags.some((t) => t.includes(term));
+  });
+}
+
+function searchFor(query) {
+  const q = String(query || "").trim();
+  navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/");
+}
+
+function renderSearchPage() {
+  if (!searchPage) return;
+  const terms = parseSearchTerms(currentSearchQuery);
+  searchGrid.innerHTML = "";
+  searchChannelsList.innerHTML = "";
+
+  if (terms.length === 0) {
+    searchTitle.textContent = "検索";
+    searchChannelsHeading.classList.add("hidden");
+    searchEmpty.textContent = "キーワードを入力してください。（#タグ でタグ検索もできます）";
+    searchEmpty.classList.remove("hidden");
+    return;
+  }
+
+  searchTitle.textContent = `「${currentSearchQuery.trim()}」の検索結果`;
+
+  // チャンネル（タグ指定が無いときだけ名前で検索）
+  const hasTagTerm = terms.some((t) => t.startsWith("#"));
+  const channels = hasTagTerm
+    ? []
+    : allChannels.filter(
+      (ch) => !isChannelBanned(ch) && terms.every((t) => normalizeSearch(ch.name).includes(t))
+    );
+  searchChannelsHeading.classList.toggle("hidden", channels.length === 0);
+  channels.forEach((ch) => {
+    const card = document.createElement("div");
+    card.className = "sub-ch-card";
+
+    const info = document.createElement("div");
+    info.className = "sub-ch-info link-ch";
+    info.addEventListener("click", () => navigate(`/channel/${ch.id}`));
+    info.appendChild(createChannelAvatar(ch.icon_url, ch.name, 42));
+
+    const texts = document.createElement("div");
+    texts.className = "studio-row-texts";
+    const nameRow = document.createElement("div");
+    nameRow.className = "sub-ch-name link-text";
+    nameRow.textContent = ch.name;
+    texts.appendChild(nameRow);
+    const countEl = document.createElement("div");
+    countEl.className = "sub-ch-count";
+    countEl.textContent = `登録者 ${getSubCount(ch.id)}人`;
+    texts.appendChild(countEl);
+
+    info.appendChild(texts);
+    card.appendChild(info);
+    searchChannelsList.appendChild(card);
+  });
+
+  const videos = allPublicVideos.filter((v) => videoMatchesTerms(v, terms));
+  videos.forEach((v) => searchGrid.appendChild(createVideoCard(v)));
+  searchEmpty.textContent = "該当する動画はありません。";
+  searchEmpty.classList.toggle("hidden", videos.length > 0);
+}
+
+searchForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  searchFor(searchInput?.value || "");
+});
+
 /* ===================== ルーティング（#/...） ===================== */
 function parseHash() {
   const raw = location.hash.replace(/^#/, "") || "/";
@@ -423,6 +525,13 @@ async function handleRoute() {
     case "sub":
       showPage("sub");
       renderSubscriptionsPage();
+      break;
+    case "search":
+      currentSearchQuery = params.get("q") || "";
+      if (searchInput) searchInput.value = currentSearchQuery;
+      showPage("search");
+      renderSearchPage();
+      window.scrollTo(0, 0);
       break;
     case "studio":
       await openStudio();
@@ -478,6 +587,7 @@ function showPage(page) {
   studio?.classList.toggle("hidden", page !== "studio");
   chPage?.classList.toggle("hidden", page !== "channel");
   plPage?.classList.toggle("hidden", page !== "playlist");
+  searchPage?.classList.toggle("hidden", page !== "search");
   document.body.classList.toggle("shorts-mode", page === "shorts");
 
   if (page === "shorts") {
@@ -834,6 +944,24 @@ function createVideoCard(video, opts = {}) {
   stats.textContent = `高評価 ${getLikeCount(video.id)}件`;
   texts.appendChild(stats);
 
+  const cardTags = getVideoTags(video);
+  if (cardTags.length > 0) {
+    const tagRow = document.createElement("div");
+    tagRow.className = "video-card-tags";
+    cardTags.forEach((tag) => {
+      const chip = document.createElement("span");
+      chip.className = "tag-chip";
+      chip.textContent = tag;
+      chip.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        searchFor(tag);
+      });
+      tagRow.appendChild(chip);
+    });
+    texts.appendChild(tagRow);
+  }
+
   if (typeof opts.onRemove === "function") {
     const rm = document.createElement("button");
     rm.type = "button";
@@ -888,6 +1016,7 @@ function renderAllEngagementUI() {
   renderSubscriptionsPage();
   if (currentPage === "channel") renderChannelPage();
   if (currentPage === "playlist") renderPlaylistPage();
+  if (currentPage === "search") renderSearchPage();
   updatePlayerEngagementUI();
   if (studio && !studio.classList.contains("hidden")) {
     renderStudioVideos();
@@ -2163,6 +2292,13 @@ function renderStudioVideos() {
     urlBtn.addEventListener("click", () => copyText(getVideoUrl(video.id)));
     actions.appendChild(urlBtn);
 
+    const tagBtn = document.createElement("button");
+    tagBtn.type = "button";
+    tagBtn.className = "studio-btn";
+    tagBtn.textContent = "タグ編集";
+    tagBtn.addEventListener("click", () => editVideoTags(video));
+    actions.appendChild(tagBtn);
+
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "studio-btn danger";
@@ -2173,6 +2309,22 @@ function renderStudioVideos() {
     row.appendChild(actions);
     studioVideosList.appendChild(row);
   });
+}
+
+async function editVideoTags(video) {
+  const input = window.prompt(
+    "検索タグを # から始めて空白で区切って入力してください（空欄で全削除）\n例: #ゲーム #実況",
+    getVideoTags(video).join(" ")
+  );
+  if (input === null) return;
+  try {
+    await api("updateVideoTags", { id: String(video.id), tags: input });
+    showStudioMessage("タグを更新しました。");
+    await Promise.all([loadVideos(), loadStudioVideos()]);
+  } catch (error) {
+    console.error("タグの更新に失敗しました:", error);
+    showStudioMessage(`タグを更新できませんでした: ${error.message || error}`, true);
+  }
 }
 
 async function deleteVideo(video, btn) {
@@ -2394,7 +2546,8 @@ formVideoPost?.addEventListener("submit", async (e) => {
       title,
       videoUrl,
       thumbnailUrl: thumbUrl,
-      isShort
+      isShort,
+      tags: postTags?.value || ""
     });
 
     resetPostForm();

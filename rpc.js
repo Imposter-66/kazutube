@@ -138,6 +138,20 @@ function httpsUrl(v, { cloudinaryOnly = false } = {}) {
   return u.toString();
 }
 
+// "#ゲーム #実況" のような入力から、正規化したタグ文字列を作る
+function parseTags(v) {
+  const src = (typeof v === "string" ? v : "").normalize("NFKC");
+  const found = src.match(/#[^\s#]+/g) || [];
+  const out = [];
+  for (const raw of found) {
+    const t = raw.slice(1).toLowerCase();
+    if (t.length > 30) throw new HttpError(400, "タグは1つ30文字以内にしてください。");
+    if (!out.includes(t)) out.push(t);
+  }
+  if (out.length > 10) throw new HttpError(400, "タグは10個までです。");
+  return out.map((t) => `#${t}`).join(" ");
+}
+
 // schema.sql が未実行のとき（列/テーブルが無い）
 function isSchemaError(e) {
   return e?.code === "42703" || e?.code === "42P01" || /column .* does not exist|relation .* does not exist/i.test(e?.message || "");
@@ -486,11 +500,37 @@ const actions = {
       channelId = user.id;
     }
 
-    await sql`
-      INSERT INTO videos (channel_id, title, video_url, thumbnail_url, is_short)
-      VALUES (${channelId}::bigint, ${title}, ${videoUrl}, ${thumbUrl || null}, ${Boolean(body.isShort)})
-    `;
+    const tags = parseTags(body.tags);
+    try {
+      await sql`
+        INSERT INTO videos (channel_id, title, video_url, thumbnail_url, is_short, tags)
+        VALUES (${channelId}::bigint, ${title}, ${videoUrl}, ${thumbUrl || null}, ${Boolean(body.isShort)}, ${tags})
+      `;
+    } catch (e) {
+      if (!isSchemaError(e)) throw e;
+      if (tags) throw new HttpError(500, "タグの保存には schema.sql の実行が必要です。");
+      await sql`
+        INSERT INTO videos (channel_id, title, video_url, thumbnail_url, is_short)
+        VALUES (${channelId}::bigint, ${title}, ${videoUrl}, ${thumbUrl || null}, ${Boolean(body.isShort)})
+      `;
+    }
     return { ok: true };
+  },
+
+  async updateVideoTags(ctx, body) {
+    const user = requireUser(ctx);
+    const id = toId(body.id, "動画ID");
+    const target = await sql`SELECT channel_id FROM videos WHERE id = ${id}::bigint`;
+    if (target.length === 0) throw new HttpError(404, "動画が見つかりません。");
+    if (!canEditChannel(user, target[0].channel_id)) throw new HttpError(403, "この動画を編集する権限がありません。");
+    const tags = parseTags(body.tags);
+    try {
+      await sql`UPDATE videos SET tags = ${tags} WHERE id = ${id}::bigint`;
+    } catch (e) {
+      if (isSchemaError(e)) throw new HttpError(500, "タグの保存には schema.sql の実行が必要です。");
+      throw e;
+    }
+    return { ok: true, tags };
   },
 
   async deleteVideo(ctx, body) {
